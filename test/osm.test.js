@@ -1866,6 +1866,34 @@ describe("osm (json)", function () {
     expect(result.features[0].geometry.coordinates[0]).to.have.length(4);
     expect(result.features[0].properties.tainted).to.not.equal(true);
   });
+  it("multipolygon: warn about unclosed rings after joining ways", function() {
+    function convert(closed, verbose) {
+      return osmtogeojson({elements: [
+        {type: "relation", id: 42, tags: {type: "multipolygon"}, members: [
+          {type: "way", ref: 1, role: "outer"},
+          {type: "way", ref: 2, role: "outer"}
+        ]},
+        {type: "way", id: 1, nodes: [1,2,3]},
+        {type: "way", id: 2, nodes: closed ? [3,4,1] : [3,4]},
+        {type: "node", id: 1, lat: 0, lon: 0},
+        {type: "node", id: 2, lat: 0, lon: 1},
+        {type: "node", id: 3, lat: 1, lon: 1},
+        {type: "node", id: 4, lat: 1, lon: 0}
+      ]}, {verbose: verbose});
+    }
+
+    var warn = console.warn, warnings = [];
+    console.warn = function() { warnings.push(Array.prototype.join.call(arguments, " ")); };
+    try {
+      var quiet = convert(false, false);
+      convert(true, true);
+      expect(warnings).to.have.length(0);
+      expect(convert(false, true)).to.eql(quiet);
+      expect(warnings).to.eql(["Multipolygon relation/42 contains an unclosed ring"]);
+    } finally {
+      console.warn = warn;
+    }
+  });
   // overpass area
   it("overpass area", function () {
     var json, geojson_properties;

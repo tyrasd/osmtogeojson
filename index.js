@@ -838,6 +838,8 @@ osmtogeojson = function( data, options, featureCallback ) {
                 if (options.verbose) console.warn('Multipolygon', mp_geometry+'/'+mp_id, 'contains a ring with less than four nodes');
                 return;
               }
+              if (options.verbose && ring[0].id !== ring[ring.length-1].id)
+                console.warn('Multipolygon', mp_geometry+'/'+mp_id, 'contains an unclosed ring');
               return _.compact(ring.map(function(node) {
                 return [+node.lon,+node.lat];
               }));
